@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trang Quản Lý - Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<nav class="navbar navbar-dark bg-dark mb-4">
+    <div class="container-fluid">
+        <span class="navbar-brand mb-0 h1">Hệ Thống Quản Lý Khóa Học (Admin)</span>
+        <div class="d-flex align-items-center">
+            <span class="text-white me-3">Xin chào, <b id="welcome-name">...</b></span>
+            <button class="btn btn-danger btn-sm" onclick="logout()">Đăng Xuất</button>
+        </div>
+    </div>
+</nav>
+
+<div class="container pb-5">
+    <div class="row">
+        <div class="col-md-4">
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0" id="form-title">Thêm Khóa Học Mới</h5>
+                </div>
+                <div class="card-body">
+                    <form id="course-form">
+                        <input type="hidden" id="course-id">
+                        <div class="mb-3">
+                            <label class="form-label">Tên khóa học (*)</label>
+                            <input type="text" id="course-name" class="form-control" required maxlength="100">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Mô tả</label>
+                            <textarea id="course-description" class="form-control" rows="3"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-success w-100" id="btn-save">Lưu Khóa Học</button>
+                        <button type="button" class="btn btn-secondary w-100 mt-2 d-none" id="btn-cancel">Hủy Cập Nhật</button>
+                    </form>
+                    <div id="form-message" class="mt-3 text-danger"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="mb-0">Danh Sách Khóa Học</h5>
+                        <button class="btn btn-sm btn-light text-info" onclick="fetchCourses()">🔄 Tải danh sách</button>
+                    </div>
+                    <table class="table table-hover table-bordered align-middle">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>ID</th>
+                                <th>Tên Khóa Học</th>
+                                <th>Mô Tả</th>
+                                <th class="text-center">Thao Tác</th>
+                            </tr>
+                        </thead>
+                        <tbody id="course-list">
+                            <tr><td colspan="4" class="text-center">Đang tải dữ liệu...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-4">
+        <div class="col-md-12">
+            <div class="card shadow-sm border-info">
+                <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Quản Lý Người Dùng (Học Viên & Giáo Viên)</h5>
+                    <button class="btn btn-sm btn-light text-info" onclick="fetchUsers()">🔄 Tải danh sách</button>
+                </div>
+                <div class="card-body">
+                    <table class="table table-hover table-bordered align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>ID</th>
+                                <th>Họ và Tên</th>
+                                <th>Email</th>
+                                <th>Vai Trò</th>
+                                <th>Trạng Thái OTP</th>
+                                <th class="text-center">Thao Tác</th> 
+                            </tr>
+                        </thead>
+                        <tbody id="user-list">
+                            <tr><td colspan="6" class="text-center">Nhấn "Tải danh sách" để xem dữ liệu...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-4">
+        <div class="col-md-12">
+            <div class="card shadow-sm border-success">
+                <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Quản Lý Lớp Học & Danh Sách Ghi Danh</h5>
+                    <button class="btn btn-sm btn-light text-success" onclick="fetchAdminClasses()">🔄 Tải danh sách lớp</button>
+                </div>
+                <div class="card-body">
+                    <table class="table table-hover table-bordered align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Mã Lớp</th>
+                                <th>Thuộc Khóa Học</th>
+                                <th>Khai Giảng</th>
+                                <th class="text-center">Thao Tác</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-class-list">
+                            <tr><td colspan="4" class="text-center">Nhấn "Tải danh sách lớp" để xem...</td></tr>
+                        </tbody>
+                    </table>
+
+                    <div id="student-list-container" class="mt-4 p-3 border rounded bg-light d-none">
+                        <h6 class="text-primary mb-3" id="student-list-title">Danh sách học viên lớp: </h6>
+                        <table class="table table-sm table-hover table-bordered bg-white">
+                            <thead class="table-primary">
+                                <tr>
+                                    <th>User ID</th>
+                                    <th>Họ Tên Học Viên</th>
+                                    <th>Email</th>
+                                    <th>Ngày Ghi Danh</th>
+                                    <th>Trạng Thái</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-student-list">
+                                </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    const API_COURSES = 'http://localhost:5257/api/Courses';
+    const API_USERS = 'http://localhost:5257/api/Users';
+    const API_CLASSES = 'http://localhost:5257/api/Classes';
+    const API_ENROLLMENTS = 'http://localhost:5257/api/Enrollments';
+    
+    // 1. KIỂM TRA BẢO MẬT & LẤY THÔNG TIN
+    const token = localStorage.getItem('token');
+    const role = localStorage.getItem('userRole');
+    const userName = localStorage.getItem('userName');
+
+    if (!token || (role !== 'admin' && role !== 'teacher')) {
+        alert('Bạn không có quyền truy cập trang quản trị!');
+        window.location.href = 'index.html';
+    }
+
+    document.getElementById('welcome-name').innerText = userName;
+
+    // Các Elements Course
+    const form = document.getElementById('course-form');
+    const inputId = document.getElementById('course-id');
+    const inputName = document.getElementById('course-name');
+    const inputDesc = document.getElementById('course-description');
+    const btnCancel = document.getElementById('btn-cancel');
+    const formTitle = document.getElementById('form-title');
+    const tableBody = document.getElementById('course-list');
+
+    // ==========================================
+    // 2. CÁC HÀM XỬ LÝ KHÓA HỌC
+    // ==========================================
+    async function fetchCourses() {
+        try {
+            const response = await fetch(API_COURSES, { headers: { 'Authorization': `Bearer ${token}` } });
+            const result = await response.json();
+            if (response.ok && result.status === 'success') { 
+                renderTable(result.data.responseData); 
+            }
+            else { tableBody.innerHTML = `<tr><td colspan="4" class="text-center text-danger">${result.message}</td></tr>`; }
+        } catch (error) { tableBody.innerHTML = `<tr><td colspan="4" class="text-center text-danger">Lỗi kết nối.</td></tr>`; }
+    }
+
+    function renderTable(courses) {
+        tableBody.innerHTML = '';
+        if (courses.length === 0) { tableBody.innerHTML = '<tr><td colspan="4" class="text-center">Chưa có khóa học nào.</td></tr>'; return; }
+        courses.forEach(c => {
+            const row = `<tr>
+                <td>${c.courseId}</td>
+                <td><strong>${c.courseName}</strong></td>
+                <td>${c.description || ''}</td>
+                <td class="text-center">
+                    <button class="btn btn-sm btn-warning mb-1" onclick="editCourse(${c.courseId}, '${c.courseName}', '${c.description || ''}')">Sửa</button>
+                    <button class="btn btn-sm btn-danger mb-1" onclick="deleteCourse(${c.courseId})">Xóa</button>
+                </td>
+            </tr>`;
+            tableBody.insertAdjacentHTML('beforeend', row);
+        });
+    }
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const payload = { courseName: inputName.value, description: inputDesc.value };
+        const id = inputId.value;
+        const method = id ? 'PUT' : 'POST';
+        const url = id ? `${API_COURSES}/${id}` : API_COURSES;
+        try {
+            const response = await fetch(url, {
+                method: method,
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                body: JSON.stringify(payload)
+            });
+            const result = await response.json();
+            if (response.ok && result.status === 'success') { alert(result.message); resetForm(); fetchCourses(); } 
+            else { alert(`Lỗi: ${result.message}`); }
+        } catch (error) { alert('Lỗi hệ thống'); }
+    });
+
+    async function deleteCourse(id) {
+        if (!confirm(`Xóa khóa học ID: ${id}?`)) return;
+        try {
+            const response = await fetch(`${API_COURSES}/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } });
+            const result = await response.json();
+            if (response.ok && result.status === 'success') { fetchCourses(); } 
+            else { alert(`Lỗi xóa: ${result.message}`); }
+        } catch (error) { alert('Lỗi hệ thống'); }
+    }
+
+    function editCourse(id, name, desc) {
+        inputId.value = id; inputName.value = name; inputDesc.value = desc !== 'null' ? desc : '';
+        formTitle.textContent = `Sửa Khóa học #${id}`; btnCancel.classList.remove('d-none');
+    }
+    btnCancel.addEventListener('click', resetForm);
+    function resetForm() { form.reset(); inputId.value = ''; formTitle.textContent = 'Thêm Khóa Học Mới'; btnCancel.classList.add('d-none'); }
+
+    // ==========================================
+    // 3. CÁC HÀM XỬ LÝ NGƯỜI DÙNG
+    // ==========================================
+    async function fetchUsers() {
+        const userList = document.getElementById('user-list');
+        userList.innerHTML = '<tr><td colspan="6" class="text-center">Đang tải dữ liệu...</td></tr>';
+        try {
+            const response = await fetch(API_USERS, { headers: { 'Authorization': `Bearer ${token}` } });
+            const result = await response.json();
+            if (response.ok && result.status === 'success') {
+                userList.innerHTML = '';
+                if (result.data.length === 0) { userList.innerHTML = '<tr><td colspan="6" class="text-center">Chưa có ai.</td></tr>'; return; }
+                result.data.forEach(u => {
+                    let roleBadge = 'bg-secondary';
+                    if (u.roleName === 'admin') roleBadge = 'bg-danger';
+                    if (u.roleName === 'teacher') roleBadge = 'bg-warning text-dark';
+                    if (u.roleName === 'student') roleBadge = 'bg-success';
+
+                    const row = `<tr>
+                        <td>${u.userId}</td>
+                        <td><strong>${u.fullName}</strong></td>
+                        <td>${u.email}</td>
+                        <td><span class="badge ${roleBadge}">${u.roleName.toUpperCase()}</span></td>
+                        <td>${u.isActive ? '<span class="text-success fw-bold">Đã kích hoạt</span>' : '<span class="text-danger">Chưa kích hoạt</span>'}</td>
+                        <td class="text-center">
+                            <button class="btn btn-sm btn-warning" onclick="changeUserRole(${u.userId}, '${u.roleName}')">Sửa</button>
+                            <button class="btn btn-sm btn-danger" onclick="deleteUserById(${u.userId})">Xóa</button>
+                        </td>
+                    </tr>`;
+                    userList.insertAdjacentHTML('beforeend', row);
+                });
+            } else { userList.innerHTML = `<tr><td colspan="6" class="text-center text-danger">Bạn không có quyền xem hoặc lỗi dữ liệu!</td></tr>`; }
+        } catch (error) { userList.innerHTML = `<tr><td colspan="6" class="text-center text-danger">Lỗi kết nối đến server.</td></tr>`; }
+    }
+
+    async function deleteUserById(id) {
+        if (!confirm(`Bạn có chắc chắn muốn XÓA người dùng ID: ${id}?`)) return;
+        try {
+            const response = await fetch(`${API_USERS}/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } });
+            const result = await response.json();
+            if (response.ok && result.status === 'success') { alert('Xóa thành công!'); fetchUsers(); } 
+            else { alert(`Lỗi xóa: ${result.message}`); }
+        } catch (error) { alert('Lỗi hệ thống khi xóa.'); }
+    }
+
+    async function changeUserRole(id, currentRole) {
+        const newRole = prompt(`Nhập quyền mới cho ID ${id}\n(Lựa chọn: admin / teacher / student)`, currentRole);
+        if (!newRole || newRole.trim() === currentRole) return; 
+        const validRoles = ['admin', 'teacher', 'student'];
+        if (!validRoles.includes(newRole.toLowerCase().trim())) { alert('❌ Quyền không hợp lệ!'); return; }
+        try {
+            const response = await fetch(`${API_USERS}/${id}/role`, { 
+                method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                body: JSON.stringify({ roleName: newRole.toLowerCase().trim() })
+            });
+            const result = await response.json();
+            if (response.ok && result.status === 'success') { alert('✅ ' + result.message); fetchUsers(); } 
+            else { alert(`❌ Lỗi: ${result.message}`); }
+        } catch (error) { alert('Lỗi hệ thống khi cập nhật quyền.'); }
+    }
+
+    // ==========================================
+    // 4. CÁC HÀM XỬ LÝ LỚP HỌC & GHI DANH (CHALLENGE 6)
+    // ==========================================
+    async function fetchAdminClasses() {
+        const classTbody = document.getElementById('admin-class-list');
+        classTbody.innerHTML = '<tr><td colspan="4" class="text-center">Đang tải dữ liệu lớp học...</td></tr>';
+        
+        try {
+            const res = await fetch(API_CLASSES, { headers: { 'Authorization': `Bearer ${token}` } });
+            const result = await res.json();
+            
+            if (res.ok && result.status === 'success') {
+                classTbody.innerHTML = '';
+                if (result.data.length === 0) {
+                    classTbody.innerHTML = '<tr><td colspan="4" class="text-center">Chưa có lớp học nào trong hệ thống.</td></tr>';
+                    return;
+                }
+                
+                result.data.forEach(c => {
+                    const courseName = c.course ? c.course.courseName : '<span class="text-muted">Chưa gán</span>';
+                    const startDate = c.startDate || 'Đang cập nhật';
+                    const row = `<tr>
+                        <td><strong>${c.classCode}</strong></td>
+                        <td>${courseName}</td>
+                        <td>${startDate}</td>
+                        <td class="text-center">
+                            <button class="btn btn-sm btn-info text-white shadow-sm" onclick="viewStudents(${c.classId}, '${c.classCode}')">
+                                👀 Xem học viên
+                            </button>
+                        </td>
+                    </tr>`;
+                    classTbody.insertAdjacentHTML('beforeend', row);
+                });
+            } else { classTbody.innerHTML = `<tr><td colspan="4" class="text-center text-danger">${result.message}</td></tr>`; }
+        } catch (error) { classTbody.innerHTML = `<tr><td colspan="4" class="text-center text-danger">Lỗi kết nối.</td></tr>`; }
+    }
+
+    async function viewStudents(classId, classCode) {
+        const container = document.getElementById('student-list-container');
+        const title = document.getElementById('student-list-title');
+        const tbody = document.getElementById('admin-student-list');
+        
+        // Hiện cái khung danh sách lên
+        container.classList.remove('d-none');
+        title.innerHTML = `Danh sách học viên đăng ký lớp: <b class="text-danger">${classCode}</b>`;
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center">Đang tải danh sách học viên...</td></tr>';
+
+        try {
+            const res = await fetch(`${API_ENROLLMENTS}/class/${classId}/students`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const result = await res.json();
+
+            if (res.ok && result.status === 'success') {
+                tbody.innerHTML = '';
+                if (result.data.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">Chưa có học viên nào ghi danh vào lớp này.</td></tr>';
+                    return;
+                }
+
+                result.data.forEach(s => {
+                    const enrollDate = new Date(s.enrollDate).toLocaleString('vi-VN');
+                    const badge = s.status === 'Active' ? '<span class="badge bg-success">Active</span>' : `<span class="badge bg-secondary">${s.status}</span>`;
+                    
+                    const row = `<tr>
+                        <td>${s.userId}</td>
+                        <td><strong>${s.fullName}</strong></td>
+                        <td>${s.email}</td>
+                        <td>${enrollDate}</td>
+                        <td>${badge}</td>
+                    </tr>`;
+                    tbody.insertAdjacentHTML('beforeend', row);
+                });
+            } else {
+                tbody.innerHTML = `<tr><td colspan="5" class="text-center text-danger">Lỗi: ${result.message}</td></tr>`;
+            }
+        } catch (error) {
+            tbody.innerHTML = `<tr><td colspan="5" class="text-center text-danger">Lỗi kết nối.</td></tr>`;
+        }
+    }
+
+    // ==========================================
+    // 5. ĐĂNG XUẤT
+    // ==========================================
+    function logout() {
+    localStorage.clear();
+    // Thêm một tham số ngẫu nhiên (dựa vào thời gian hiện tại) vào cuối URL
+    window.location.href = 'index.html?v=' + new Date().getTime(); 
+    }   
+
+    // Khởi chạy các bảng khi vừa load trang
+    fetchCourses();
+    fetchAdminClasses(); // Tự động load luôn danh sách lớp học
+</script>
+</body>
+</html>

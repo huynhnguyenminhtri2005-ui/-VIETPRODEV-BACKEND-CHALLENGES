@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Challenge 7 - API Danh Sách</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+    <nav class="navbar navbar-dark bg-success mb-4">
+        <div class="container-fluid">
+            <span class="navbar-brand mb-0 h1">Danh Mục Khóa Học</span>
+            <div class="d-flex align-items-center">
+                <a href="Customer.html" class="btn btn-outline-light btn-sm me-4">
+                    ⬅️ Quay lại Cổng Học Viên
+                </a>
+                <span class="text-white">Xin chào, <b id="welcome-name-catalog">...</b></span>
+            </div>
+        </div>
+    </nav>
+<div class="container mt-5">
+    <div class="card shadow-sm border-primary">
+        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">🔍 Tra cứu & Phân trang Khóa học (Challenge 7)</h5>
+        </div>
+        
+        <div class="card-body bg-white border-bottom">
+            <form id="filter-form" class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label text-muted small fw-bold">Tên khóa học (Search)</label>
+                    <input type="text" id="search-input" class="form-control" placeholder="Nhập từ khóa...">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label text-muted small fw-bold">Trạng thái (Status)</label>
+                    <select id="status-select" class="form-select">
+                        <option value="">-- Tất cả --</option>
+                        <option value="draft">Draft (Bản nháp)</option>
+                        <option value="published">Published (Đã xuất bản)</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label text-muted small fw-bold">Số dòng (Limit)</label>
+                    <select id="limit-select" class="form-select">
+                        <option value="5">5</option>
+                        <option value="10" selected>10</option>
+                        <option value="20">20</option>
+                    </select>
+                </div>
+                <div class="col-md-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary w-100">Lọc Dữ Liệu</button>
+                    <button type="button" class="btn btn-secondary w-100" onclick="resetFilters()">Xóa Bộ Lọc</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="card-body">
+            <table class="table table-hover table-bordered align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>ID</th>
+                        <th>Tên Khóa Học</th>
+                        <th>Mô Tả</th>
+                        <th>Trạng Thái</th>
+                    </tr>
+                </thead>
+                <tbody id="course-list">
+                    <tr><td colspan="4" class="text-center">Đang tải dữ liệu...</td></tr>
+                </tbody>
+            </table>
+
+            <div class="d-flex justify-content-between align-items-center mt-3">
+                <span class="text-muted small" id="pagination-info">Đang hiển thị...</span>
+                <nav>
+                    <ul class="pagination pagination-sm mb-0">
+                        <li class="page-item" id="btn-prev"><button class="page-link" onclick="changePage(-1)">Trang trước</button></li>
+                        <li class="page-item disabled"><span class="page-link fw-bold text-primary" id="current-page">1</span></li>
+                        <li class="page-item" id="btn-next"><button class="page-link" onclick="changePage(1)">Trang sau</button></li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API_URL = 'http://localhost:5257/api/Courses';
+    
+    // Biến toàn cục lưu trạng thái phân trang
+    let currentPage = 1;
+    let totalPages = 1;
+
+    // Các phần tử DOM
+    const form = document.getElementById('filter-form');
+    const tableBody = document.getElementById('course-list');
+    const pageInfo = document.getElementById('pagination-info');
+    const pageDisplay = document.getElementById('current-page');
+    const btnPrev = document.getElementById('btn-prev');
+    const btnNext = document.getElementById('btn-next');
+
+    // Gọi API lấy dữ liệu
+    async function fetchCourses(page = 1) {
+        currentPage = page;
+        
+        // Lấy giá trị từ bộ lọc
+        const search = document.getElementById('search-input').value.trim();
+        const status = document.getElementById('status-select').value;
+        const limit = document.getElementById('limit-select').value;
+
+        // Xây dựng chuỗi Query String
+        let url = `${API_URL}?page=${page}&limit=${limit}`;
+        if (search) url += `&search=${encodeURIComponent(search)}`;
+        if (status) url += `&status=${status}`;
+
+        try {
+            const response = await fetch(url);
+            const result = await response.json();
+
+            if (result.status === 'success') {
+                renderTable(result.data.responseData);
+                updatePaginationUI(result.data.pagination);
+            } else {
+                tableBody.innerHTML = `<tr><td colspan="4" class="text-center text-danger">Lỗi: ${result.message}</td></tr>`;
+            }
+        } catch (error) {
+            tableBody.innerHTML = `<tr><td colspan="4" class="text-center text-danger">Không thể kết nối đến server (Port 5257)</td></tr>`;
+        }
+    }
+
+    // Hiển thị dữ liệu lên bảng
+    function renderTable(courses) {
+        tableBody.innerHTML = '';
+        if (courses.length === 0) {
+            tableBody.innerHTML = '<tr><td colspan="4" class="text-center text-muted">Không tìm thấy khóa học nào phù hợp.</td></tr>';
+            return;
+        }
+
+        courses.forEach(c => {
+            const badgeClass = c.status === 'published' ? 'bg-success' : 'bg-secondary';
+            const row = `<tr>
+                <td>${c.courseId}</td>
+                <td class="fw-bold">${c.courseName}</td>
+                <td>${c.description || '<span class="text-muted fst-italic">Trống</span>'}</td>
+                <td><span class="badge ${badgeClass}">${c.status ? c.status.toUpperCase() : 'DRAFT'}</span></td>
+            </tr>`;
+            tableBody.insertAdjacentHTML('beforeend', row);
+        });
+    }
+
+    // Cập nhật giao diện phân trang
+    function updatePaginationUI(pagination) {
+        // Tính toán tổng số trang
+        totalPages = Math.ceil(pagination.total / pagination.limit);
+        if (totalPages === 0) totalPages = 1;
+
+        // Cập nhật text hiển thị
+        pageDisplay.innerText = pagination.page;
+        pageInfo.innerHTML = `Hiển thị <b>${pagination.responseData?.length || document.getElementById('course-list').children.length}</b> / Tổng số <b>${pagination.total}</b> bản ghi`;
+
+        // Bật/tắt nút Prev
+        if (pagination.page <= 1) btnPrev.classList.add('disabled');
+        else btnPrev.classList.remove('disabled');
+
+        // Bật/tắt nút Next
+        if (pagination.page >= totalPages) btnNext.classList.add('disabled');
+        else btnNext.classList.remove('disabled');
+    }
+
+    // Sự kiện chuyển trang
+    function changePage(step) {
+        const newPage = currentPage + step;
+        if (newPage >= 1 && newPage <= totalPages) {
+            fetchCourses(newPage);
+        }
+    }
+
+    // Bắt sự kiện submit form (bấm nút Lọc)
+    form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        fetchCourses(1); // Khi lọc mới thì luôn bắt đầu từ trang 1
+    });
+
+    // Reset bộ lọc
+    function resetFilters() {
+        form.reset();
+        fetchCourses(1);
+    }
+    const userName = localStorage.getItem('userName');
+        if (userName) {
+            document.getElementById('welcome-name-catalog').innerText = userName;
+        }
+    // Khởi chạy lần đầu tiên khi mở web
+    fetchCourses(1);
+</script>
+
+</body>
+</html>

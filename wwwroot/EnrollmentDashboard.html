@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Quản Lý Đào Tạo</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    
+    <style>
+        body { background-color: #f4f7f6; font-family: 'Segoe UI', sans-serif; color: #333; }
+        .card-custom { border: none; border-radius: 16px; box-shadow: 0 8px 24px rgba(149,157,165,0.1); }
+        .bg-gradient-primary { background: linear-gradient(135deg, #4e73df 0%, #224abe 100%); color: white; }
+        .table-custom { border-collapse: separate; border-spacing: 0 10px; margin-top: -10px; }
+        .table-custom thead th { border: none; background: transparent; color: #8898aa; font-size: 0.85rem; text-transform: uppercase; }
+        .table-custom tbody tr { background-color: white; box-shadow: 0 2px 6px rgba(0,0,0,0.02); border-radius: 8px; transition: transform 0.2s; }
+        .table-custom tbody tr:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0,0,0,0.08); }
+        .table-custom tbody td { border: none; padding: 16px 20px; vertical-align: middle; }
+        .table-custom tbody td:first-child { border-top-left-radius: 8px; border-bottom-left-radius: 8px; }
+        .table-custom tbody td:last-child { border-top-right-radius: 8px; border-bottom-right-radius: 8px; }
+        .btn-rounded { border-radius: 30px; padding: 8px 24px; font-weight: 500; }
+        .form-control-custom { border-radius: 10px; border: 1px solid #e2e8f0; padding: 10px 15px; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg bg-gradient-primary shadow-sm py-3 mb-4">
+    <div class="container-fluid px-4">
+        <a class="navbar-brand text-white fw-bold d-flex align-items-center" href="#">
+            <i class="bi bi-mortarboard-fill fs-3 me-2"></i> Hệ Thống Quản Lý Đào Tạo
+        </a>
+        <div class="d-flex align-items-center">
+            <span class="text-white-50 me-3"><i class="bi bi-person-circle me-1"></i> <span id="admin-name">Admin</span></span>
+            <button class="btn btn-light btn-sm btn-rounded text-primary fw-bold" onclick="logout()">Đăng Xuất</button>
+        </div>
+    </div>
+</nav>
+
+<div class="container-fluid px-5">
+    
+    <div class="card card-custom p-4 mb-5 border-top border-4 border-primary">
+        <h5 class="fw-bold text-dark mb-4"><i class="bi bi-book text-primary me-2"></i>Tra Cứu Khóa Học (Challenge 7)</h5>
+        
+        <div class="bg-light p-3 rounded-4 mb-4">
+            <form id="filter-form" class="row g-3 align-items-center">
+                <div class="col-md-4">
+                    <div class="input-group">
+                        <span class="input-group-text bg-white border-end-0 rounded-start-4"><i class="bi bi-search text-muted"></i></span>
+                        <input type="text" id="search-input" class="form-control form-control-custom border-start-0 rounded-end-4" placeholder="Nhập tên khóa học...">
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <select id="status-select" class="form-select form-control-custom rounded-4">
+                        <option value="">-- Tất cả trạng thái --</option>
+                        <option value="published">Published (Đã xuất bản)</option>
+                        <option value="draft">Draft (Bản nháp)</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <select id="limit-select" class="form-select form-control-custom rounded-4">
+                        <option value="5">Hiển thị 5 dòng</option>
+                        <option value="10" selected>Hiển thị 10 dòng</option>
+                    </select>
+                </div>
+                <div class="col-md-3 text-end">
+                    <button type="submit" class="btn btn-dark btn-rounded w-100"><i class="bi bi-funnel me-1"></i> Lọc dữ liệu</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-custom">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Tên Khóa Học</th>
+                        <th>Mô Tả</th>
+                        <th>Tín Chỉ</th>
+                        <th>Trạng Thái</th>
+                    </tr>
+                </thead>
+                <tbody id="course-list">
+                    <tr><td colspan="5" class="text-center">Đang tải dữ liệu...</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mt-3 border-top pt-3">
+            <span class="text-muted small" id="pagination-info">Đang tải...</span>
+            <nav>
+                <ul class="pagination pagination-sm mb-0 gap-2">
+                    <li class="page-item" id="btn-prev"><button class="page-link rounded-circle border-0 text-dark shadow-sm" onclick="changePage(-1)"><i class="bi bi-chevron-left"></i></button></li>
+                    <li class="page-item active"><span class="page-link rounded-circle bg-primary border-0" id="current-page">1</span></li>
+                    <li class="page-item" id="btn-next"><button class="page-link rounded-circle border-0 text-dark shadow-sm" onclick="changePage(1)"><i class="bi bi-chevron-right"></i></button></li>
+                </ul>
+            </nav>
+        </div>
+    </div>
+
+    <div class="card card-custom p-4 mb-5 border-top border-4 border-success">
+        <h5 class="fw-bold text-dark mb-4"><i class="bi bi-people text-success me-2"></i>Danh Sách Ghi Danh Sinh Viên (Challenge 6)</h5>
+        
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <label class="form-label text-muted fw-bold small">Chọn Lớp Học Cần Xem:</label>
+                <select id="class-select" class="form-select form-control-custom" onchange="fetchStudentsInClass()">
+                    <option value="">-- Vui lòng chọn lớp học --</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="table-responsive bg-light p-3 rounded-4">
+            <table class="table table-hover bg-white mb-0 rounded-3 overflow-hidden shadow-sm align-middle">
+                <thead class="table-success">
+                    <tr>
+                        <th>ID Sinh Viên</th>
+                        <th>Họ Tên</th>
+                        <th>Email</th>
+                        <th>Ngày Ghi Danh</th>
+                        <th>Trạng Thái</th>
+                    </tr>
+                </thead>
+                <tbody id="student-list">
+                    <tr><td colspan="5" class="text-center text-muted py-4">Vui lòng chọn lớp học ở trên để xem danh sách sinh viên</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    const API_COURSES = 'http://localhost:5257/api/Courses';
+    const API_CLASSES = 'http://localhost:5257/api/Classes';
+    const API_ENROLLMENTS = 'http://localhost:5257/api/Enrollments';
+
+    // 1. KIỂM TRA ĐĂNG NHẬP
+    const token = localStorage.getItem('token');
+    const role = localStorage.getItem('userRole');
+    const userName = localStorage.getItem('userName');
+
+    if (!token || (role !== 'admin' && role !== 'instructor')) {
+        alert('Chỉ Admin hoặc Instructor mới được vào Dashboard!');
+        window.location.href = 'index.html';
+    }
+    document.getElementById('admin-name').innerText = userName || 'Admin';
+
+    // 2. LOGIC PHÂN HỆ 1: KHÓA HỌC (CHALLENGE 7)
+    let currentPage = 1;
+    let totalPages = 1;
+
+    async function fetchCourses(page = 1) {
+        currentPage = page;
+        const search = document.getElementById('search-input').value.trim();
+        const status = document.getElementById('status-select').value;
+        const limit = document.getElementById('limit-select').value;
+        const tbody = document.getElementById('course-list');
+
+        let url = `${API_COURSES}?page=${page}&limit=${limit}`;
+        if (search) url += `&search=${encodeURIComponent(search)}`;
+        if (status) url += `&status=${status}`;
+
+        try {
+            const res = await fetch(url, { headers: { 'Authorization': `Bearer ${token}` } });
+            const result = await res.json();
+            if (result.status === 'success') {
+                renderCourses(result.data.responseData);
+                updatePagination(result.data.pagination);
+            }
+        } catch (err) {
+            tbody.innerHTML = `<tr><td colspan="5" class="text-center text-danger">Lỗi kết nối server!</td></tr>`;
+        }
+    }
+
+    function renderCourses(courses) {
+        const tbody = document.getElementById('course-list');
+        tbody.innerHTML = '';
+        if (courses.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">Không có khóa học nào.</td></tr>';
+            return;
+        }
+
+        courses.forEach(c => {
+            const badge = c.status === 'published' ? 'bg-success bg-opacity-10 text-success' : 'bg-secondary bg-opacity-10 text-secondary';
+            const statusText = c.status ? c.status.toUpperCase() : 'DRAFT';
+            
+            const row = `<tr>
+                <td class="fw-bold text-muted">#${c.courseId}</td>
+                <td class="fw-bold text-dark">${c.courseName}</td>
+                <td class="text-muted small">${c.description || 'Không có mô tả'}</td>
+                <td>${c.credits || 0}</td>
+                <td><span class="badge ${badge} px-3 py-2 rounded-pill">${statusText}</span></td>
+            </tr>`;
+            tbody.insertAdjacentHTML('beforeend', row);
+        });
+    }
+
+    function updatePagination(pag) {
+        totalPages = Math.ceil(pag.total / pag.limit) || 1;
+        document.getElementById('current-page').innerText = pag.page;
+        document.getElementById('pagination-info').innerHTML = `Hiển thị trang <b>${pag.page}</b> / Tổng <b>${pag.total}</b> khóa học`;
+        
+        document.getElementById('btn-prev').classList.toggle('disabled', pag.page <= 1);
+        document.getElementById('btn-next').classList.toggle('disabled', pag.page >= totalPages);
+    }
+
+    function changePage(step) {
+        if (currentPage + step >= 1 && currentPage + step <= totalPages) fetchCourses(currentPage + step);
+    }
+
+    document.getElementById('filter-form').addEventListener('submit', (e) => { e.preventDefault(); fetchCourses(1); });
+
+    // 3. LOGIC PHÂN HỆ 2: SINH VIÊN GHI DANH (CHALLENGE 6)
+    async function fetchClassesForDropdown() {
+        try {
+            const res = await fetch(API_CLASSES, { headers: { 'Authorization': `Bearer ${token}` } });
+            const result = await res.json();
+            if (result.status === 'success') {
+                const select = document.getElementById('class-select');
+                result.data.forEach(c => {
+                    const courseName = c.course ? c.course.courseName : 'Không rõ';
+                    const option = `<option value="${c.classId}">[${c.classCode}] - ${courseName}</option>`;
+                    select.insertAdjacentHTML('beforeend', option);
+                });
+            }
+        } catch (err) { console.error("Lỗi lấy danh sách lớp", err); }
+    }
+
+    async function fetchStudentsInClass() {
+        const classId = document.getElementById('class-select').value;
+        const tbody = document.getElementById('student-list');
+        
+        if (!classId) {
+            tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">Vui lòng chọn lớp học ở trên để xem danh sách sinh viên</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4">Đang tải dữ liệu...</td></tr>';
+
+        try {
+            const res = await fetch(`${API_ENROLLMENTS}/class/${classId}/students`, { headers: { 'Authorization': `Bearer ${token}` } });
+            const result = await res.json();
+
+            if (result.status === 'success') {
+                tbody.innerHTML = '';
+                if (result.data.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-warning fw-bold py-4">Lớp này chưa có sinh viên nào ghi danh!</td></tr>';
+                    return;
+                }
+
+                result.data.forEach(s => {
+                    const date = new Date(s.enrollDate).toLocaleDateString('vi-VN');
+                    const initial = s.fullName.charAt(0).toUpperCase();
+                    
+                    const row = `<tr>
+                        <td class="fw-bold text-muted">#${s.userId}</td>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="bg-primary text-white rounded-circle d-flex justify-content-center align-items-center me-3 shadow-sm" style="width: 35px; height: 35px; font-weight: bold;">${initial}</div>
+                                <div class="fw-bold text-dark">${s.fullName}</div>
+                            </div>
+                        </td>
+                        <td class="text-muted">${s.email}</td>
+                        <td>${date}</td>
+                        <td><span class="badge bg-success bg-opacity-10 text-success px-3 py-2 rounded-pill"><i class="bi bi-check-circle-fill me-1"></i>${s.status}</span></td>
+                    </tr>`;
+                    tbody.insertAdjacentHTML('beforeend', row);
+                });
+            }
+        } catch (err) {
+            tbody.innerHTML = '<tr><td colspan="5" class="text-center text-danger py-4">Lỗi lấy danh sách sinh viên!</td></tr>';
+        }
+    }
+
+    // Đăng xuất
+    function logout() {
+    localStorage.clear();
+    // Thêm một tham số ngẫu nhiên (dựa vào thời gian hiện tại) vào cuối URL
+    window.location.href = 'index.html?v=' + new Date().getTime(); 
+}
+
+    // KHỞI CHẠY KHI LOAD TRANG
+    fetchCourses(1);
+    fetchClassesForDropdown();
+</script>
+
+</body>
+</html>

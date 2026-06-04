@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trang Học Viên</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<nav class="navbar navbar-dark bg-success mb-4">
+    <div class="container-fluid">
+        <span class="navbar-brand mb-0 h1">Cổng Học Viên</span>
+        <div class="d-flex align-items-center">
+            
+            <a href="CourseCatalog.html" class="btn btn-light btn-sm me-4 fw-bold text-success">
+                🔍 Tra Cứu Khóa Học
+            </a>
+            
+            <span class="text-white me-3">Xin chào, <b id="welcome-name">...</b></span>
+            <button class="btn btn-outline-light btn-sm" onclick="logout()">Đăng Xuất</button>
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+    
+    <div class="card shadow-sm mb-4 border-warning">
+        <div class="card-header bg-warning text-dark d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">Khóa Học Của Tôi (Đã Đăng Ký)</h5>
+            <button class="btn btn-sm btn-light" onclick="fetchMyEnrollments()">🔄 Làm mới</button>
+        </div>
+        <div class="card-body">
+            <table class="table table-hover table-bordered align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Mã Lớp</th>
+                        <th>Tên Khóa Học</th>
+                        <th>Ngày Đăng Ký</th>
+                        <th>Trạng Thái</th>
+                        <th class="text-center">Thao Tác</th>
+                    </tr>
+                </thead>
+                <tbody id="my-class-list">
+                    <tr><td colspan="5" class="text-center">Đang tải lịch sử...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <h5 class="mb-0 text-success">Danh Sách Lớp Học Đang Mở (Có Thể Đăng Ký)</h5>
+            <button class="btn btn-sm btn-outline-success" onclick="fetchClasses()">🔄 Làm mới</button>
+        </div>
+        <div class="card-body">
+            <table class="table table-hover table-striped align-middle">
+                <thead class="table-success">
+                    <tr>
+                        <th>Mã Lớp</th>
+                        <th>Thuộc Khóa Học</th>
+                        <th>Ngày Khai Giảng</th>
+                        <th>Trạng Thái</th> 
+                        <th class="text-center">Thao Tác</th>
+                    </tr>
+                </thead>
+                <tbody id="class-list">
+                    <tr><td colspan="4" class="text-center">Đang tải dữ liệu lớp học...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API_CLASSES = 'http://localhost:5257/api/Classes';
+    const API_ENROLL = 'http://localhost:5257/api/Enrollments/enroll';
+    const API_UNENROLL = 'http://localhost:5257/api/Enrollments/unenroll';
+    const API_MY_ENROLLMENTS = 'http://localhost:5257/api/Enrollments/my-enrollments';
+
+    const token = localStorage.getItem('token');
+    const userName = localStorage.getItem('userName');
+
+    if (!token) {
+        alert('Vui lòng đăng nhập!');
+        window.location.href = 'index.html';
+    }
+
+    document.getElementById('welcome-name').innerText = userName;
+
+    // ============================================
+    // 1. TẢI DANH SÁCH LỚP ĐANG MỞ
+    // ============================================
+    async function fetchClasses() {
+        const tableBody = document.getElementById('class-list');
+        try {
+            const response = await fetch(API_CLASSES, { headers: { 'Authorization': `Bearer ${token}` } });
+            const result = await response.json();
+            
+            if (response.ok && result.status === 'success') {
+                tableBody.innerHTML = '';
+                if (result.data.length === 0) {
+                    tableBody.innerHTML = '<tr><td colspan="4" class="text-center">Hiện tại chưa có lớp học nào được mở.</td></tr>';
+                    return;
+                }
+                
+                result.data.forEach(c => {
+                    const courseName = c.course ? c.course.courseName : '<span class="text-muted">Chưa rõ</span>';
+                    const startDate = c.startDate ? c.startDate : 'Đang cập nhật';
+                    
+                    // [THÊM MỚI] Lấy trạng thái từ khóa học (nếu không có thì mặc định là draft)
+                    const courseStatus = (c.course && c.course.status) ? c.course.status : 'draft';
+                    
+                    // [THÊM MỚI] Đổi màu badge: Published màu xanh, Draft màu xám
+                    const badgeClass = courseStatus.toLowerCase() === 'published' ? 'bg-primary' : 'bg-secondary';
+                    const statusHtml = `<span class="badge ${badgeClass}">${courseStatus.toUpperCase()}</span>`;
+                
+                    const row = `<tr>
+                        <td><strong>${c.classCode}</strong></td>
+                        <td>${courseName}</td>
+                        <td>${startDate}</td>
+                        <td>${statusHtml}</td> 
+                        <td class="text-center">
+                            <button class="btn btn-sm btn-success shadow-sm" onclick="enrollClass(${c.classId})">➕ Đăng ký</button>
+                        </td>
+                    </tr>`;
+                    
+                    tableBody.insertAdjacentHTML('beforeend', row);
+                });
+            } else {
+                tableBody.innerHTML = `<tr><td colspan="4" class="text-center text-danger">${result.message}</td></tr>`;
+            }
+        } catch (error) {
+            tableBody.innerHTML = `<tr><td colspan="4" class="text-center text-danger">Lỗi kết nối.</td></tr>`;
+        }
+    }
+
+    // ============================================
+    // 2. TẢI LỊCH SỬ ĐÃ ĐĂNG KÝ (MY ENROLLMENTS)
+    // ============================================
+    async function fetchMyEnrollments() {
+        const tableBody = document.getElementById('my-class-list');
+        try {
+            const response = await fetch(API_MY_ENROLLMENTS, { headers: { 'Authorization': `Bearer ${token}` } });
+            const result = await response.json();
+            
+            if (response.ok && result.status === 'success') {
+                tableBody.innerHTML = '';
+                if (result.data.length === 0) {
+                    tableBody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">Bạn chưa đăng ký lớp học nào.</td></tr>';
+                    return;
+                }
+                
+                result.data.forEach(e => {
+                    // Cắt gọt ngày tháng cho đẹp
+                    const enrollDate = new Date(e.enrollDate).toLocaleString('vi-VN');
+                    const badge = e.status === 'Active' ? '<span class="badge bg-primary">Đang học</span>' : `<span class="badge bg-secondary">${e.status}</span>`;
+                    
+                    const row = `<tr>
+                        <td><strong>${e.classCode}</strong></td>
+                        <td>${e.courseName}</td>
+                        <td>${enrollDate}</td>
+                        <td>${badge}</td>
+                        <td class="text-center">
+                            <button class="btn btn-sm btn-outline-danger" onclick="unenrollClass(${e.classId})">❌ Hủy đăng ký</button>
+                        </td>
+                    </tr>`;
+                    tableBody.insertAdjacentHTML('beforeend', row);
+                });
+            } else {
+                tableBody.innerHTML = `<tr><td colspan="5" class="text-center text-danger">Lỗi: ${result.message}</td></tr>`;
+            }
+        } catch (error) {
+            tableBody.innerHTML = `<tr><td colspan="5" class="text-center text-danger">Lỗi kết nối.</td></tr>`;
+        }
+    }
+
+    // ============================================
+    // 3. XỬ LÝ ĐĂNG KÝ (ENROLL)
+    // ============================================
+    async function enrollClass(classId) {
+        if (!confirm('Bạn muốn đăng ký vào lớp học này?')) return;
+        try {
+            const response = await fetch(API_ENROLL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                body: JSON.stringify({ classId: classId })
+            });
+            const result = await response.json();
+
+            if (response.ok && result.status === 'success') {
+                alert('✅ ' + result.message);
+                fetchMyEnrollments(); // Tự động tải lại bảng lịch sử
+            } else {
+                let errorMsg = result.message;
+                if (result.violations && result.violations.length > 0) errorMsg += '\n- ' + result.violations.join('\n- ');
+                alert('❌ ' + errorMsg);
+            }
+        } catch (error) { alert('Lỗi hệ thống khi đăng ký.'); }
+    }
+
+    // ============================================
+    // 4. XỬ LÝ HỦY ĐĂNG KÝ (UNENROLL)
+    // ============================================
+    async function unenrollClass(classId) {
+        if (!confirm('Bạn có chắc chắn muốn HỦY đăng ký lớp này không?')) return;
+        try {
+            const response = await fetch(`${API_UNENROLL}/${classId}`, {
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const result = await response.json();
+
+            if (response.ok && result.status === 'success') {
+                alert('✅ ' + result.message);
+                fetchMyEnrollments(); // Tự động tải lại bảng lịch sử sau khi hủy
+            } else {
+                alert('❌ Lỗi: ' + result.message);
+            }
+        } catch (error) { alert('Lỗi hệ thống khi hủy đăng ký.'); }
+    }
+
+    function logout() {
+    localStorage.clear();
+    // Thêm một tham số ngẫu nhiên (dựa vào thời gian hiện tại) vào cuối URL
+    window.location.href = 'index.html?v=' + new Date().getTime(); 
+}
+
+    // Khởi chạy
+    fetchClasses();
+    fetchMyEnrollments();
+</script>
+</body>
+</html>
